@@ -1,78 +1,56 @@
 library IEEE;
 use IEEE.STD_LOGIC_1164.ALL;
-use IEEE.NUMERIC_STD.ALL;
 
-entity uart_tx is
-    Port (
-        clk      : in  STD_LOGIC;
-        reset    : in  STD_LOGIC;
-        tx_start : in  STD_LOGIC;
-        data_in  : in  STD_LOGIC_VECTOR(7 downto 0);
-        tx       : out STD_LOGIC
-    );
-end uart_tx;
+entity uart_tb is
+end uart_tb;
 
-architecture Behavioral of uart_tx is
+architecture Behavioral of uart_tb is
 
-    type state_type is (
-        IDLE,
-        START_BIT,
-        DATA_BITS,
-        STOP_BIT
-    );
-
-    signal state : state_type := IDLE;
-    signal bit_index : integer range 0 to 7;
-    signal tx_reg : STD_LOGIC := '1';
+    signal clk      : STD_LOGIC := '0';
+    signal reset    : STD_LOGIC := '0';
+    signal tx_start : STD_LOGIC := '0';
+    signal data_in  : STD_LOGIC_VECTOR(7 downto 0) := "01000001";
+    signal tx       : STD_LOGIC;
+    signal busy     : STD_LOGIC;
 
 begin
 
-    tx <= tx_reg;
+    uut : entity work.uart_tx
+        port map (
+            clk      => clk,
+            reset    => reset,
+            tx_start => tx_start,
+            data_in  => data_in,
+            tx       => tx,
+            busy     => busy
+        );
 
-    process(clk, reset)
+    clk_process : process
     begin
-        if reset = '1' then
+        while true loop
+            clk <= '0';
+            wait for 10 ns;
+            clk <= '1';
+            wait for 10 ns;
+        end loop;
+    end process;
 
-            state <= IDLE;
-            bit_index <= 0;
-            tx_reg <= '1';
+    stimulus : process
+    begin
 
-        elsif rising_edge(clk) then
+        reset <= '1';
+        wait for 20 ns;
 
-            case state is
+        reset <= '0';
+        wait for 20 ns;
 
-                when IDLE =>
+        tx_start <= '1';
+        wait for 20 ns;
 
-                    tx_reg <= '1';
+        tx_start <= '0';
 
-                    if tx_start = '1' then
-                        state <= START_BIT;
-                    end if;
+        wait;
 
-                when START_BIT =>
-
-                    tx_reg <= '0';
-                    bit_index <= 0;
-                    state <= DATA_BITS;
-
-                when DATA_BITS =>
-
-                    tx_reg <= data_in(bit_index);
-
-                    if bit_index = 7 then
-                        state <= STOP_BIT;
-                    else
-                        bit_index <= bit_index + 1;
-                    end if;
-
-                when STOP_BIT =>
-
-                    tx_reg <= '1';
-                    state <= IDLE;
-
-            end case;
-
-        end if;
     end process;
 
 end Behavioral;
